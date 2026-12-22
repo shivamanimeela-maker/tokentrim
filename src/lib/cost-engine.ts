@@ -216,9 +216,11 @@ function optimizeLine(line: WorkloadLine): LineOptimizationResult {
       const tradeOff =
         m.id === current.id
           ? "Current baseline — zero migration effort."
-          : tier < current.tierByTask[line.taskType]
-            ? `Drops from ${tierLabel(current.tierByTask[line.taskType])} to ${tierLabel(tier)}; verify accuracy on 50 sample prompts.`
-            : `Matches ${tierLabel(tier)} quality tier at lower list pricing.`;
+          : mCost > currentMonthlyCost
+            ? `Higher cost than current baseline (+${roundUsd(mCost - currentMonthlyCost).toFixed(2)}/mo); listed as next-cheapest eligible option.`
+            : tier < current.tierByTask[line.taskType]
+              ? `Drops from ${tierLabel(current.tierByTask[line.taskType])} to ${tierLabel(tier)}; verify accuracy on 50 sample prompts.`
+              : `Matches ${tierLabel(tier)} quality tier at lower list pricing.`;
       return {
         modelId: m.id,
         modelName: m.name,

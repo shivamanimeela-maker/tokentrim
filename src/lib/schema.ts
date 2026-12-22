@@ -65,3 +65,15 @@ export const IntakeResponseSchema = z.object({
 });
 
 export type ValidatedIntakeResponse = z.infer<typeof IntakeResponseSchema>;
+
+export const LeadRequestSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address.").max(180),
+  companyName: z.string().trim().max(120).optional(),
+  role: z.string().trim().max(100).optional(),
+  spendBand: z
+    .enum(["<$500", "$500–$2k", "$2k–$10k", "$10k–$50k", "$50k+"])
+    .optional(),
+  /** Honeypot field — real users leave it empty */
+  website: z.string().max(200).optional(),
+  workloads: z.array(WorkloadLineSchema).min(1).max(10)
+});
