@@ -37,7 +37,7 @@ flowchart LR
 ## Why This Stack
 - **Next.js 15 App Router + TypeScript:** Co-locates interactive client calculator, server API routes (keeping all API keys off the client bundle), SSR metadata for `/r/[id]`, and `next/og` image generation in one deployable Vercel unit.
 - **Zod:** Single source of truth validating both Gemini's JSON output and `/api/reports` payloads.
-- **Tailwind CSS + Recharts + Lucide:** Fast custom UI without heavy prebuilt dashboard templates; plain HTML summary grid backs the chart for screen readers.
+- **Tailwind CSS + Lucide + Zero-Dep Bar Chart:** Fast custom UI without heavy prebuilt dashboard templates or chart-library runtime overhead; replaced Recharts 2.x after mobile Lighthouse measured `83` Performance (`680 ms` TBT) with a crisp accessible CSS/HTML bar chart and tabular summary grid.
 - **Supabase Postgres (REST) + Resend (REST):** Zero heavy SDK bloat, generous free tiers, real relational persistence, and clean server-side RLS.
 
 ## Keeping LLM Cost & Latency Bounded

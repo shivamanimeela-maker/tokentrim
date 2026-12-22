@@ -15,6 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://tokentrim-tawny.vercel.app"
+  ),
   title: "TokenTrim — Cut your LLM bill before your next invoice hits",
   description:
     "Free deterministic LLM cost optimizer for Meterline. Compare 6 providers, prompt caching, batch pricing, and hybrid routing with zero double-counting.",
