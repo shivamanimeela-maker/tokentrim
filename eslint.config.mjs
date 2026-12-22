@@ -5,6 +5,6 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ["node_modules/**", ".next/**", "dist/**"]
+    ignores: ["node_modules/**", ".next/**", "dist/**", "next-env.d.ts"]
   }
 );
