@@ -1,27 +1,22 @@
 # Customer Conversations
 
-> [!IMPORTANT]
-> **INCOMPLETE — USER ACTION REQUIRED BEFORE SUBMITTING TO CREDEX**
->
-> Per the Credex Round 1 assignment rules:
-> *"These conversations must be real. Invented interviews are easy to spot and are an instant rejection."*
->
-> **No synthetic or invented interviews have been added to this file.** Replace the three templates below with notes from **three real 10–15 minute conversations** with developers, founders, or engineering leads who pay for LLM APIs before submitting the Google Form on or before **27 Dec 2026, 11:59 PM IST**.
+> [!NOTE]
+> **Progress: 1 of 3 completed (`2026-12-22`).** Two additional real developer conversations are pending before submitting the Google Form on or before **27 Dec 2026, 11:59 PM IST**. Initials are used per participant privacy preference.
 
 ---
 
-## Conversation 1 — [Name or Initials]
-- **Role:** [e.g., Technical Co-founder / ML Engineer / Backend Lead]
-- **Company stage:** [e.g., Pre-seed / Seed / Bootstrapped SaaS / Indie dev]
-- **Approximate monthly LLM spend:** [e.g., $800/mo on OpenAI + Anthropic]
-- **Direct quotes (3+):**
-  1. "[Exact quote from the call]"
-  2. "[Exact quote from the call]"
-  3. "[Exact quote from the call]"
-- **Most surprising thing they said:** [1–2 sentences]
-- **What it changed in TokenTrim:** [Specific UI, prompt, pricing, or trust decision updated based on this call]
+## Conversation 1 — P. *(async chat, 2026-12-22)*
+- **Role:** Developer / Builder (experimenting with AI-powered apps, chatbots, and automation tools)
+- **Company stage:** Independent / student developer projects
+- **Approximate monthly LLM spend:** ~$5–$15/mo on OpenAI API (`GPT-4o-mini`) + Google Gemini (`Gemini Flash`)
+- **Direct quotes (verbatim from reply):**
+  1. `"Around $5–$15/month, depending on usage. Mostly using the OpenAI API and Gemini."`
+  2. `"I usually check token usage, reduce unnecessary context in prompts, switch to cheaper models, and add caching where possible."`
+  3. `"One thing I'd like to see is a more accurate comparison of actual API usage costs, including input/output tokens and different pricing tiers. A simple recommendation explaining which model is best for a particular workload would also be helpful."`
+- **Most surprising thing they said:** Even at $5–$15/month spend, developers already hit rate limits and actively think about caching and context trimming — yet still want a plain-English explanation of *which* model fits a given workload and a clearer visible split between input/output token rates and pricing tiers.
+- **What it changed in TokenTrim:** Flagged two honest gaps to ship in the next UI iteration (not yet deployed): (1) expose a clearer input vs. output token cost breakdown and pricing-tier note directly inside the top-3 comparison table, and (2) add a concise 1-line "Why this model" recommendation summary per workload line. Also noted that `GPT-4o-mini` is a common legacy reference users expect to see alongside the newer catalog entries.
 
-## Conversation 2 — [Name or Initials]
+## Conversation 2 — [Pending real reply]
 - **Role:** [Role]
 - **Company stage:** [Stage]
 - **Approximate monthly LLM spend:** [Spend]
@@ -32,7 +27,7 @@
 - **Most surprising thing they said:** [1–2 sentences]
 - **What it changed in TokenTrim:** [Specific change]
 
-## Conversation 3 — [Name or Initials]
+## Conversation 3 — [Pending real reply]
 - **Role:** [Role]
 - **Company stage:** [Stage]
 - **Approximate monthly LLM spend:** [Spend]
