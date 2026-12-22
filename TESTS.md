@@ -2,16 +2,18 @@
 
 ## How to Run
 ```bash
-npm ci
+npm ci --legacy-peer-deps
 npm run lint
 npm run typecheck
 npm test
+npm run build
 ```
 
-GitHub Actions executes all three checks (`lint`, `typecheck`, `test`) automatically on every push to `main` via `.github/workflows/ci.yml`.
+GitHub Actions executes all four checks automatically on every push to `main` via `.github/workflows/ci.yml`.
 
-## Test Inventory (`tests/cost-engine.test.ts` — 12 Vitest Tests)
+## Test Inventory (22 Vitest Tests)
 
+### `tests/cost-engine.test.ts` (12 tests)
 | ID | Description | Area |
 | --- | --- | --- |
 | T01 | Verifies catalog exposes >= 6 providers with flagship, mid, and small tiers | Catalog |
@@ -27,4 +29,20 @@ GitHub Actions executes all three checks (`lint`, `typecheck`, `test`) automatic
 | T11 | Accepts valid LLM intake JSON and preserves `inferredFields` markers | Zod Intake Schema |
 | T12 | Rejects hallucinated model IDs, provider mismatch, and negative request counts | Zod Intake Schema |
 
-*Additional UI/API route tests (Day 3–4) will be added to this table as those layers ship.*
+### `tests/intake.test.ts` (7 tests)
+| ID | Description | Area |
+| --- | --- | --- |
+| T13 | Strips accidental markdown JSON code fences before parsing | Intake Parser |
+| T14 | Rejects empty or malformed JSON cleanly with fallback error message | Intake Parser |
+| T15 | Rejects hallucinated models and provider mismatches from LLM output | Intake Parser |
+| T16 | Deduplicates repeated line IDs returned by the LLM | Intake Parser |
+| T17 | Enforces per-IP sliding-window rate limit and resets after window | Abuse Guard |
+| T18 | Enforces hard `$5/day` spend cap, settles actual usage, and rolls over at UTC midnight | Cost Safety |
+| T19 | Computes conservative positive cost estimate and enforces 2,000-char max intake length | Cost Safety |
+
+### `tests/reports.test.ts` (3 tests)
+| ID | Description | Area |
+| --- | --- | --- |
+| T20 | Proves `toPublicReport()` strips `email`, `companyName`, `role`, and `spendBand` completely | Privacy |
+| T21 | Accepts valid lead capture form payloads with optional fields | Lead Validation |
+| T22 | Rejects malformed email addresses and empty workload lists | Lead Validation |

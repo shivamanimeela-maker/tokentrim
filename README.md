@@ -2,22 +2,60 @@
 
 > *Cut your LLM bill before your next invoice hits.*
 
-**TokenTrim** is a free, zero-login LLM cost optimizer built for **Meterline** (Credex Web Development Intern Round 1 assignment). It helps engineers and founders audit multi-line LLM workloads, discover safe model downgrades, prompt caching, batch pricing, and hybrid routing savings without double-counting, and share sanitized public reports.
+**TokenTrim** is a free, zero-login LLM cost optimizer built for **Meterline** (Credex Web Development Intern Round 1 assignment). It helps technical founders and engineering leads audit multi-line LLM workloads across 6 providers, discover safe model downgrades, prompt caching, batch pricing, and hybrid routing savings with **zero double-counting**, and share PII-stripped public reports.
 
-## Current Status (Day 1 of 6 — `2026-12-21`)
-- [x] Day 1: Verified 6-provider pricing catalog (`19` models), Zod intake schema, deterministic cost engine, `12` Vitest tests, GitHub Actions CI, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `TESTS.md`, `BUILD_LOG.md`
-- [ ] Day 2: Next.js + Tailwind UI, multi-line workload form (`localStorage`), results view, lever chart
-- [ ] Day 3: Gemini plain-English `/api/intake` route + Zod review UI + rate limits + `$5/day` cap + `PROMPTS.md`
-- [ ] Day 4: Supabase storage + Resend email + shareable `/r/[id]` URL + dynamic `/api/og` image + live Vercel deploy
-- [ ] Day 5: Lighthouse mobile polish + `ARCHITECTURE.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`
-- [ ] Day 6: 3 real customer interviews (`CUSTOMER_CONVERSATIONS.md`), `RETRO.md`, screenshots, demo video
+- **Deployed URL:** `[ADD VERCEL URL AFTER CONNECTING REPO & ENV VARS]`
+- **Demo Video:** `[ADD 2-MIN LOOM / YOUTUBE DEMO LINK]`
+- **CI Status:** GitHub Actions (`lint` · `typecheck` · `test` · `build`) on every push to `main`.
 
-## Quick Start
+## Screenshots
+| Desktop (High-Savings State) | Already-Lean Honest State | Mobile (`375 px`, Zero Overflow) |
+| --- | --- | --- |
+| ![TokenTrim Desktop](docs/screenshots/desktop-home.png) | ![TokenTrim Lean](docs/screenshots/desktop-lean.png) | ![TokenTrim Mobile](docs/screenshots/mobile-home.png) |
+
+## Quick Start (Local)
 ```bash
-npm install
-npm run lint
-npm run typecheck
-npm test
+git clone https://github.com/shivamanimeela-maker/tokentrim.git
+cd tokentrim
+npm install --legacy-peer-deps
+cp .env.example .env.local   # fill optional keys; tool works even with AI off
+npm run dev
 ```
 
-See `.env.example` for server-side environment variables required once the Next.js API routes ship (Days 3–4).
+Verify locally:
+```bash
+npm run lint
+npm run typecheck
+npm test        # 22 Vitest tests
+npm run build
+```
+
+### Environment Variables (`.env.example`)
+| Variable | Required? | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Optional (AI intake) | Google AI Studio key for `POST /api/intake`. When omitted, falls back cleanly to manual form. |
+| `GEMINI_MODEL` | Optional | Defaults to `gemini-4-hydrogen` (override to any Gemini `generateContent` model ID). |
+| `LLM_DAILY_SPEND_CAP_USD` | Optional | Hard UTC daily spend cap (default `5` USD/day). |
+| `NEXT_PUBLIC_SUPABASE_URL` | Prod persistence | Supabase project URL (`supabase/schema.sql`). Dev falls back to in-memory store. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Prod persistence | Server-only key for `reports` inserts/reads (RLS blocks public anon reads). |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Prod email | Sends transactional report links via Resend. |
+| `NEXT_PUBLIC_APP_URL` | Optional | Base URL for shareable `/r/[id]` links & Open Graph images. |
+
+### Deploy (Vercel Free Tier)
+1. Import `shivamanimeela-maker/tokentrim` on [vercel.com/new](https://vercel.com/new).
+2. Set install command to `npm install --legacy-peer-deps`.
+3. Run `supabase/schema.sql` in Supabase SQL Editor and add env vars above in Vercel Project Settings.
+4. Click **Deploy**.
+
+## Decisions (5 Trade-offs & Why)
+1. **Deterministic math, LLM only for intake:** Using Gemini solely in `/api/intake` prevents hallucinated token prices and double-counting, keeps latency <1 ms during slider edits, and allows the calculator to work offline or when AI is disabled.
+2. **Sequential non-double-counting waterfall:** Caching is computed on the *recommended* model (never the replaced flagship), batching applies only to remaining spend, and hybrid routing prices the tier-1 split independently. Less flashy headline numbers—far higher engineer trust.
+3. **Together AI instead of Groq for open-weight Llama:** Groq moved direct self-serve Llama 8B/70B models to Enterprise/Contact Sales pricing (Dec 2026); Together AI publishes transparent per-token reference rates.
+4. **Honest DeepSeek modeling (Peak vs. Off-Peak):** DeepSeek publishes 2 V4 models (`v4-pro`, `flash`) with 50% off-peak pricing and no separate 24h Batch API. Modeled as a scheduling billing tier with `batchDiscount: 0` instead of inventing a fictional 3rd model.
+5. **Server-side recompute + PII-stripped `/r/[id]`:** `/api/reports` ignores client-calculated totals and recomputes savings server-side; `toPublicReport()` strips `email`, `companyName`, `role`, and `spendBand` before rendering public pages or `next/og` images.
+
+## Required Assignment Docs
+- [ARCHITECTURE.md](ARCHITECTURE.md) · [BUILD_LOG.md](BUILD_LOG.md) · [RETRO.md](RETRO.md) · [TESTS.md](TESTS.md)
+- [PRICING_SOURCES.md](PRICING_SOURCES.md) · [MODEL_TIERS.md](MODEL_TIERS.md) · [PROMPTS.md](PROMPTS.md)
+- [GTM.md](GTM.md) · [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) · [LANDING_COPY.md](LANDING_COPY.md) · [METRICS.md](METRICS.md)
+- [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) *(template — awaiting 3 real interviews before final submission)*
