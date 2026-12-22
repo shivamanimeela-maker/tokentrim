@@ -4,7 +4,7 @@
 
 **TokenTrim** is a free, zero-login LLM cost optimizer built for **Meterline** (Credex Web Development Intern Round 1 assignment). It helps technical founders and engineering leads audit multi-line LLM workloads across 6 providers, discover safe model downgrades, prompt caching, batch pricing, and hybrid routing savings with **zero double-counting**, and share PII-stripped public reports.
 
-- **Deployed URL:** `[ADD VERCEL URL AFTER CONNECTING REPO & ENV VARS]`
+- **Deployed URL:** https://tokentrim-tawny.vercel.app *(live on Vercel production, public access verified)*
 - **Demo Video:** `[ADD 2-MIN LOOM / YOUTUBE DEMO LINK]`
 - **CI Status:** GitHub Actions (`lint` · `typecheck` · `test` · `build`) on every push to `main`.
 
