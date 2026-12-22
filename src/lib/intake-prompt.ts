@@ -2,8 +2,9 @@ import { MODEL_CATALOG } from "./models";
 
 export const MAX_INTAKE_CHARS = 2000;
 export const MIN_INTAKE_CHARS = 10;
-export const MAX_INTAKE_OUTPUT_TOKENS = 1200;
+export const MAX_INTAKE_OUTPUT_TOKENS = 2400;
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+export const FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite";
 
 const CATALOG_SUMMARY = MODEL_CATALOG.map(
   (m) => `- provider="${m.provider}", modelId="${m.id}" (${m.name}, ${m.sizeClass})`

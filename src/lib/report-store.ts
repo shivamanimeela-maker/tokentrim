@@ -41,6 +41,22 @@ function getSupabaseConfig(): { url: string; serviceKey: string } | null {
   return { url, serviceKey };
 }
 
+function buildSupabaseHeaders(
+  serviceKey: string,
+  extra?: Record<string, string>
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: serviceKey,
+    ...extra
+  };
+  // Legacy service_role JWTs expect Authorization: Bearer; newer sb_secret_
+  // keys are opaque (non-JWT) and Supabase rejects them in Authorization.
+  if (!serviceKey.startsWith("sb_")) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
+}
+
 export async function saveReport(input: CreateReportInput): Promise<SaveReportResult> {
   const id = generateReportId();
   const createdAt = new Date().toISOString();
@@ -59,12 +75,10 @@ export async function saveReport(input: CreateReportInput): Promise<SaveReportRe
   if (supa) {
     const res = await fetch(`${supa.url}/rest/v1/reports`, {
       method: "POST",
-      headers: {
-        apikey: supa.serviceKey,
-        Authorization: `Bearer ${supa.serviceKey}`,
+      headers: buildSupabaseHeaders(supa.serviceKey, {
         "Content-Type": "application/json",
         Prefer: "return=minimal"
-      },
+      }),
       body: JSON.stringify({
         id: record.id,
         created_at: record.createdAt,
@@ -80,7 +94,18 @@ export async function saveReport(input: CreateReportInput): Promise<SaveReportRe
       })
     });
     if (!res.ok) {
-      throw new Error(`Supabase insert failed with HTTP ${res.status}`);
+      let detail = "";
+      try {
+        const body = (await res.json()) as { code?: string; message?: string };
+        detail = [body.code, body.message].filter(Boolean).join(": ");
+      } catch {
+        // Ignore non-JSON upstream bodies
+      }
+      throw new Error(
+        detail
+          ? `Supabase insert failed with HTTP ${res.status} (${detail})`
+          : `Supabase insert failed with HTTP ${res.status}`
+      );
     }
     return { id, storage: "supabase" };
   }
@@ -97,10 +122,7 @@ export async function getPublicReportById(id: string): Promise<PublicReport | nu
     const res = await fetch(
       `${supa.url}/rest/v1/reports?id=eq.${encodeURIComponent(id)}&select=id,created_at,workloads_json,report_json&limit=1`,
       {
-        headers: {
-          apikey: supa.serviceKey,
-          Authorization: `Bearer ${supa.serviceKey}`
-        },
+        headers: buildSupabaseHeaders(supa.serviceKey),
         cache: "no-store"
       }
     );

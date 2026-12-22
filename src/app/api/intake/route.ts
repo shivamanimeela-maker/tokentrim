@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   buildIntakeUserPrompt,
   DEFAULT_GEMINI_MODEL,
+  FALLBACK_GEMINI_MODEL,
   INTAKE_SYSTEM_PROMPT,
   MAX_INTAKE_CHARS,
   MAX_INTAKE_OUTPUT_TOKENS,
@@ -44,13 +45,36 @@ const spendGuard = createDailySpendGuard(dailySpendCapUsd);
 interface GeminiApiResponse {
   candidates?: Array<{
     content?: {
-      parts?: Array<{ text?: string }>;
+      parts?: Array<{ text?: string; thought?: boolean }>;
     };
   }>;
   usageMetadata?: {
     promptTokenCount?: number;
     candidatesTokenCount?: number;
   };
+}
+
+function buildGenerationConfig(modelId: string): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    maxOutputTokens: MAX_INTAKE_OUTPUT_TOKENS,
+    responseMimeType: "application/json"
+  };
+  if (modelId.startsWith("gemini-4-")) {
+    // Gemini 4 models think at HIGH by default and ignore custom temperature;
+    // LOW keeps extraction fast and prevents thinking tokens exhausting output budget.
+    base.thinkingConfig = { thinkingLevel: "LOW" };
+  } else {
+    base.temperature = 0.1;
+  }
+  return base;
+}
+
+function extractCandidateText(payload: GeminiApiResponse): string {
+  const parts = payload.candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .filter((p) => !p.thought && typeof p.text === "string")
+    .map((p) => p.text ?? "")
+    .join("");
 }
 
 export async function POST(request: Request) {
@@ -124,81 +148,103 @@ export async function POST(request: Request) {
     );
   }
 
-  // 5. Call Gemini REST API with a strict 10-second timeout
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  // 5. Call Gemini REST API (x-goog-api-key header, automatic fallback on 503/429/empty)
+  const candidates = Array.from(new Set([modelId, FALLBACK_GEMINI_MODEL]));
+  let lastStatus: number | null = null;
+  let lastEmpty = false;
+  let lastError: unknown = null;
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: INTAKE_SYSTEM_PROMPT }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: MAX_INTAKE_OUTPUT_TOKENS,
-          responseMimeType: "application/json"
+  for (let i = 0; i < candidates.length; i += 1) {
+    const activeModel = candidates[i]!;
+    const hasNext = i < candidates.length - 1;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9_000);
+
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent`;
+      const upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: INTAKE_SYSTEM_PROMPT }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: buildGenerationConfig(activeModel)
+        })
+      });
+
+      if (!upstream.ok) {
+        lastStatus = upstream.status;
+        if (hasNext && (upstream.status === 503 || upstream.status === 429 || upstream.status === 404)) {
+          continue;
         }
-      })
-    });
+        spendGuard.release(estimatedUsd);
+        return NextResponse.json(
+          {
+            fallback: true,
+            reason: "upstream_error",
+            message: `Gemini API returned HTTP ${upstream.status}. Falling back to the manual form.`
+          },
+          { status: 502 }
+        );
+      }
 
-    if (!upstream.ok) {
-      spendGuard.release(estimatedUsd);
-      return NextResponse.json(
-        {
-          fallback: true,
-          reason: "upstream_error",
-          message: `Gemini API returned HTTP ${upstream.status}. Falling back to the manual form.`
-        },
-        { status: 502 }
-      );
+      const payload = (await upstream.json()) as GeminiApiResponse;
+      const rawText = extractCandidateText(payload);
+      const promptTokens = payload.usageMetadata?.promptTokenCount;
+      const outputTokens = payload.usageMetadata?.candidatesTokenCount;
+
+      if (typeof promptTokens === "number" && typeof outputTokens === "number") {
+        const actualUsd = computeActualGeminiUsd(promptTokens, outputTokens, activeModel);
+        spendGuard.settle(estimatedUsd, actualUsd);
+      }
+
+      if (!rawText.trim() && hasNext) {
+        lastEmpty = true;
+        continue;
+      }
+
+      const validated = parseAndValidateIntake(rawText);
+      if (!validated.ok) {
+        return NextResponse.json(
+          {
+            fallback: true,
+            reason: "invalid_llm_output",
+            message: `${validated.error} Falling back to the manual form so no inaccurate numbers are used.`
+          },
+          { status: 502 }
+        );
+      }
+
+      return NextResponse.json({
+        fallback: false,
+        lines: validated.data.lines,
+        assumptionsNote: validated.data.assumptionsNote ?? null,
+        modelUsed: activeModel
+      });
+    } catch (err) {
+      lastError = err;
+      if (hasNext) continue;
+    } finally {
+      clearTimeout(timeout);
     }
-
-    const payload = (await upstream.json()) as GeminiApiResponse;
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    const promptTokens = payload.usageMetadata?.promptTokenCount;
-    const outputTokens = payload.usageMetadata?.candidatesTokenCount;
-
-    if (typeof promptTokens === "number" && typeof outputTokens === "number") {
-      const actualUsd = computeActualGeminiUsd(promptTokens, outputTokens, modelId);
-      spendGuard.settle(estimatedUsd, actualUsd);
-    }
-
-    const validated = parseAndValidateIntake(rawText);
-    if (!validated.ok) {
-      return NextResponse.json(
-        {
-          fallback: true,
-          reason: "invalid_llm_output",
-          message: `${validated.error} Falling back to the manual form so no inaccurate numbers are used.`
-        },
-        { status: 502 }
-      );
-    }
-
-    return NextResponse.json({
-      fallback: false,
-      lines: validated.data.lines,
-      assumptionsNote: validated.data.assumptionsNote ?? null,
-      modelUsed: modelId
-    });
-  } catch (err) {
-    spendGuard.release(estimatedUsd);
-    const isAbort = err instanceof Error && err.name === "AbortError";
-    return NextResponse.json(
-      {
-        fallback: true,
-        reason: isAbort ? "timeout" : "network_error",
-        message: isAbort
-          ? "AI intake timed out after 10 seconds. Falling back to the manual form below."
-          : "Could not reach Gemini API right now. Falling back to the manual form below."
-      },
-      { status: isAbort ? 504 : 502 }
-    );
-  } finally {
-    clearTimeout(timeout);
   }
+
+  spendGuard.release(estimatedUsd);
+  const isAbort = lastError instanceof Error && lastError.name === "AbortError";
+  return NextResponse.json(
+    {
+      fallback: true,
+      reason: isAbort ? "timeout" : lastEmpty ? "invalid_llm_output" : "upstream_error",
+      message: isAbort
+        ? "AI intake timed out. Falling back to the manual form below."
+        : lastStatus
+          ? `Gemini API returned HTTP ${lastStatus}. Falling back to the manual form.`
+          : "Could not reach Gemini API right now. Falling back to the manual form below."
+    },
+    { status: isAbort ? 504 : 502 }
+  );
 }
