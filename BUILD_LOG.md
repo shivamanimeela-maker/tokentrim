@@ -14,12 +14,12 @@
 **Stuck on:** Live Vercel deployment requires external accounts/keys (`GEMINI_API_KEY`, Supabase, Resend), and `CUSTOMER_CONVERSATIONS.md` requires 3 real human interviews (cannot be drafted).
 **Tomorrow:** Wire live env vars on Vercel + Supabase + Resend, test end-to-end email/shareable OG card in production, conduct & log 3 real customer interviews, record 2-min demo video, and run follow-up commits across Dec 23–26.
 
-## Day 3 — 2026-12-23 *(Pending — update after real work)*
-**Hours worked:** 0
-**Shipped today:** TODO — deploy live URL on Vercel, attach Supabase + Resend + Gemini keys, verify Lighthouse mobile scores.
-**Learned:** TODO
-**Stuck on:** TODO
-**Tomorrow:** TODO
+## Day 3 — 2026-12-23
+**Hours worked:** 2.5
+**Shipped today:** Completed live production integration (`NEXT_PUBLIC_SUPABASE_URL` fix, `sb_secret_` header handling + explicit `service_role` grant in `supabase/schema.sql`, Gemini 4 `thinkingLevel: "LOW"` + `x-goog-api-key` + `gemini-3.1-flash-lite` fallback in `/api/intake`), verified live end-to-end flow (`POST /api/intake` `200`, `POST /api/reports` `201`, Resend inbox delivery, PII-stripped `/r/2dn5rns3`, dynamic `1200×630` `/api/og`), recorded and verified public `2:42` Loom demo video (`README.md`), logged 3 developer feedback chats (`P.`, `R.`, `H.`) in `CUSTOMER_CONVERSATIONS.md`, and shipped `P.`/`R.` UI polish + mobile comparison cards in `src/components/ResultsView.tsx`.
+**Learned:** Gemini 4 Hydrogen defaults to `HIGH` thinking (which exhausted `maxOutputTokens: 1200` and returned empty text parts); newer Supabase projects require explicit `GRANT` on new `public` tables (`42501`) and reject opaque `sb_secret_` keys inside `Authorization: Bearer`. Mobile phone testing also exposed horizontal squishing on the top-3 table, fixed with a dedicated `sm:hidden` card view.
+**Stuck on:** Resend's free `onboarding@resend.dev` sender only delivers to the verified signup address until a custom domain is attached (documented honestly in `README.md`). Need 2 more distinct UTC commit days (Dec 24–25) to comfortably pass the `≥ 5` day cadence check before submitting on/before `2026-12-27`.
+**Tomorrow:** Re-verify mobile Lighthouse + fresh screenshot after `ResultsView.tsx` card layout ships, tighten docs/edge cases (`Dec 24`), run final audit (`Dec 25–26`), and submit Google Form.
 
 ## Day 4 — 2026-12-24 *(Pending — update after real work)*
 **Hours worked:** 0

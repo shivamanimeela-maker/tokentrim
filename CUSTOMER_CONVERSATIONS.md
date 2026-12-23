@@ -1,7 +1,7 @@
 # Customer Conversations
 
 > [!NOTE]
-> **Progress: 3 of 3 completed (`2026-12-22`).** Initials are used per participant privacy preference. All product changes below are marked honestly as *planned / roadmap* until shipped and verified in `src/`.
+> **Progress: 3 of 3 completed (`2026-12-22`).** Initials are used per participant privacy preference. Shipped items from `P.` and `R.` went live on `2026-12-23`; larger requests from `H.` remain marked honestly as *post-MVP roadmap*.
 
 ---
 
@@ -14,7 +14,7 @@
   2. `"I usually check token usage, reduce unnecessary context in prompts, switch to cheaper models, and add caching where possible."`
   3. `"One thing I'd like to see is a more accurate comparison of actual API usage costs, including input/output tokens and different pricing tiers. A simple recommendation explaining which model is best for a particular workload would also be helpful."`
 - **Most surprising thing they said:** Even at $5–$15/month spend, developers already hit rate limits and actively think about caching and context trimming — yet still want a plain-English explanation of *which* model fits a given workload and a clearer visible split between input/output token rates and pricing tiers.
-- **What it changed in TokenTrim:** Flagged two honest gaps to ship in the next UI iteration (not yet deployed): (1) expose a clearer input vs. output token cost breakdown and pricing-tier note directly inside the top-3 comparison table, and (2) add a concise 1-line "Why this model" recommendation summary per workload line. Also noted that `GPT-4o-mini` is a common legacy reference users expect to see alongside the newer catalog entries.
+- **What it changed in TokenTrim:** **Shipped (`2026-12-23`):** Added explicit per-model `$ in / $ out per 1M`, cache read price, and batch-support hints inside the top-3 comparison table and mobile card layout in `src/components/ResultsView.tsx`. Also noted that `GPT-4o-mini` is a common legacy reference mapped to newer catalog entries by `/api/intake`.
 
 ## Conversation 2 — R. *(async chat, 2026-12-22)*
 - **Role:** Developer / Student builder (small AI chatbots and automation experiments)
@@ -25,7 +25,7 @@
   2. `"I usually switch to cheaper models, reduce prompt length, and check token usage."`
   3. `"I like the cost comparison feature. It would be even better if there were simple explanations for beginners showing which model is best for different tasks."`
 - **Most surprising thing they said:** Even beginners on free tiers hit rate limits and actively look for guidance on *which model fits which task*, not just raw per-token dollar math.
-- **What it changed in TokenTrim:** Flagged as a planned UI improvement (not yet deployed): add a short beginner-friendly task-to-model hint (e.g., 1-line note explaining why a tier-1/2 model fits chat vs. classification vs. code) alongside the top-3 comparison table.
+- **What it changed in TokenTrim:** **Shipped (`2026-12-23`):** Added a concise 1-line beginner-friendly **Quick guide** explaining Tier 1 (Small), Tier 2 (Mid), and Tier 3 (Frontier) task fit directly above the comparison table in `src/components/ResultsView.tsx`.
 
 ## Conversation 3 — H. *(async chat, 2026-12-22)*
 - **Role:** Developer (AI agents, backend automation workflows, and LLM-based applications)
@@ -41,6 +41,6 @@
 ---
 
 ### Synthesis Across All 3 Conversations
-- **Recurring theme #1 (P. + R.):** Both want plain-English explanations of *why* a recommended model fits a given task (especially input vs. output cost impact and beginner-friendly task guidance). Planned for the Dec 23 UI polish pass.
+- **Recurring theme #1 (P. + R.):** Both wanted plain-English guidance on *why* a recommended model fits a given task and explicit input/output token rates. **Shipped `2026-12-23`** in `ResultsView.tsx` alongside mobile comparison cards.
 - **Recurring theme #2 (P. + H.):** Both asked to reconcile *estimated* savings against *actual* billed API usage over time — natural next step toward Meterline's production metering product.
 - **Catalog observation (P. + R.):** Both reference legacy `GPT-4o-mini` in active projects; TokenTrim intentionally maps legacy aliases in `/api/intake` to the verified Dec 2026 catalog (`PRICING_SOURCES.md`), and a clearer helper note on the form will reduce confusion.

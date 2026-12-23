@@ -3,6 +3,7 @@
 import { ArrowRight, Bell, CheckCircle2, TrendingDown, Zap } from "lucide-react";
 import type { CostReport, WorkloadLine } from "@/lib/types";
 import { formatUsd } from "@/lib/defaults";
+import { MODEL_MAP } from "@/lib/models";
 import { LeverChart } from "./LeverChart";
 import { SaveReportForm } from "./SaveReportForm";
 
@@ -14,6 +15,10 @@ interface ResultsViewProps {
 
 function fmtKpi(value: number): string {
   return formatUsd(value, Math.abs(value) > 0 && Math.abs(value) < 100 ? 2 : 0);
+}
+
+function fmtRate(rate: number): string {
+  return `$${rate > 0 && rate < 0.05 ? rate.toFixed(3) : rate.toFixed(2)}`;
 }
 
 function tierBadge(tier: 1 | 2 | 3) {
@@ -125,7 +130,7 @@ export function ResultsView({ report, workloads = [], showSaveForm = true }: Res
                 Your stack is already cost-efficient — we won&apos;t invent savings.
               </h3>
               <p className="text-sm text-slate-700">
-                Leave your email once alerts launch (Day 4) and we&apos;ll notify you if a provider cuts prices for these exact models.
+                Leave your email and we&apos;ll notify you when price-drop alerts launch for these exact models.
               </p>
             </div>
             <a
@@ -179,13 +184,58 @@ export function ResultsView({ report, workloads = [], showSaveForm = true }: Res
             </div>
 
             <p className="mt-2.5 text-sm text-slate-700">{line.reason}</p>
+            <p className="mt-1.5 text-xs text-slate-500">
+              <span className="font-semibold text-slate-700">Quick guide:</span>{" "}
+              Tier 1 (Small) fits high-volume tagging &amp; simple chat; Tier 2 (Mid) balances quality &amp; cost for RAG/support; Tier 3 (Frontier) is best for complex reasoning &amp; hard edge cases.
+            </p>
 
-            {/* Top-3 Comparison Table */}
-            <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+            {/* Mobile Card Layout (prevents horizontal table squishing on 375px screens) */}
+            <div className="mt-4 space-y-2.5 sm:hidden">
+              {line.topThreeOptions.map((opt) => {
+                const def = MODEL_MAP.get(opt.modelId);
+                return (
+                  <div
+                    key={opt.modelId}
+                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-slate-900">{opt.modelName}</div>
+                        <div className="text-[11px] text-slate-500">{opt.providerLabel}</div>
+                      </div>
+                      {tierBadge(opt.qualityTier)}
+                    </div>
+                    {def ? (
+                      <div className="tabular-nums mt-1.5 text-[11px] font-mono text-slate-600">
+                        {fmtRate(def.inputPer1M)} in / {fmtRate(def.outputPer1M)} out per 1M
+                        {def.cacheReadPer1M !== null ? ` · cache ${fmtRate(def.cacheReadPer1M)}` : ""}
+                        {def.batchDiscount === 0 ? " · no batch" : ""}
+                      </div>
+                    ) : null}
+                    <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2">
+                      <span className="tabular-nums font-mono font-semibold text-slate-900">
+                        {formatUsd(opt.monthlyCost, 2)}/mo
+                      </span>
+                      <span
+                        className={`tabular-nums font-mono font-semibold ${
+                          opt.deltaFromCurrent > 0 ? "text-emerald-700" : "text-slate-600"
+                        }`}
+                      >
+                        {opt.deltaFromCurrent > 0 ? `-${formatUsd(opt.deltaFromCurrent, 2)}` : "$0.00"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-600">{opt.tradeOff}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Top-3 Comparison Table */}
+            <div className="mt-4 hidden overflow-x-auto rounded-lg border border-slate-200 sm:block">
               <table className="w-full min-w-[520px] border-collapse text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    <th className="px-3 py-2 font-semibold">Model</th>
+                    <th className="px-3 py-2 font-semibold">Model &amp; Rate / 1M</th>
                     <th className="px-3 py-2 font-semibold">Quality Tier</th>
                     <th className="px-3 py-2 font-semibold text-right">Base Cost/mo</th>
                     <th className="px-3 py-2 font-semibold text-right">Delta vs Current</th>
@@ -193,28 +243,38 @@ export function ResultsView({ report, workloads = [], showSaveForm = true }: Res
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {line.topThreeOptions.map((opt) => (
-                    <tr key={opt.modelId} className="hover:bg-slate-50/70">
-                      <td className="px-3 py-2">
-                        <div className="font-semibold text-slate-900">{opt.modelName}</div>
-                        <div className="text-[11px] text-slate-500">{opt.providerLabel}</div>
-                      </td>
-                      <td className="px-3 py-2">{tierBadge(opt.qualityTier)}</td>
-                      <td className="tabular-nums px-3 py-2 text-right font-mono font-medium text-slate-900">
-                        {formatUsd(opt.monthlyCost, 2)}
-                      </td>
-                      <td
-                        className={`tabular-nums px-3 py-2 text-right font-mono font-semibold ${
-                          opt.deltaFromCurrent > 0 ? "text-emerald-700" : "text-slate-600"
-                        }`}
-                      >
-                        {opt.deltaFromCurrent > 0
-                          ? `-${formatUsd(opt.deltaFromCurrent, 2)}`
-                          : "$0.00"}
-                      </td>
-                      <td className="px-3 py-2 text-slate-600">{opt.tradeOff}</td>
-                    </tr>
-                  ))}
+                  {line.topThreeOptions.map((opt) => {
+                    const def = MODEL_MAP.get(opt.modelId);
+                    return (
+                      <tr key={opt.modelId} className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2">
+                          <div className="font-semibold text-slate-900">{opt.modelName}</div>
+                          <div className="text-[11px] text-slate-500">{opt.providerLabel}</div>
+                          {def ? (
+                            <div className="tabular-nums mt-0.5 text-[11px] font-mono text-slate-600">
+                              {fmtRate(def.inputPer1M)} in / {fmtRate(def.outputPer1M)} out
+                              {def.cacheReadPer1M !== null ? ` · cache ${fmtRate(def.cacheReadPer1M)}` : ""}
+                              {def.batchDiscount === 0 ? " · no batch" : ""}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-2">{tierBadge(opt.qualityTier)}</td>
+                        <td className="tabular-nums px-3 py-2 text-right font-mono font-medium text-slate-900">
+                          {formatUsd(opt.monthlyCost, 2)}
+                        </td>
+                        <td
+                          className={`tabular-nums px-3 py-2 text-right font-mono font-semibold ${
+                            opt.deltaFromCurrent > 0 ? "text-emerald-700" : "text-slate-600"
+                          }`}
+                        >
+                          {opt.deltaFromCurrent > 0
+                            ? `-${formatUsd(opt.deltaFromCurrent, 2)}`
+                            : "$0.00"}
+                        </td>
+                        <td className="px-3 py-2 text-slate-600">{opt.tradeOff}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -235,7 +295,7 @@ export function ResultsView({ report, workloads = [], showSaveForm = true }: Res
         ))}
       </section>
 
-      {/* Lever Order Transparency + Day 4 Save Report Anchor */}
+      {/* Lever Order Transparency + Save Report Anchor */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 className="text-sm font-semibold text-slate-900">
           Calculation Order (Why Zero Double-Counting Is Guaranteed)
